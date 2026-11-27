@@ -7,11 +7,11 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🎬 Netflix Data Collection & Preprocessing")
-st.write("Clean, analyze and preprocess the Netflix dataset.")
+st.title("Netflix Data Preprocessing")
+st.write("Data cleaning and preprocessing application")
 
 uploaded_file = st.file_uploader(
-    "Upload Netflix CSV Dataset",
+    "Upload CSV Dataset",
     type=["csv"]
 )
 
@@ -20,60 +20,47 @@ if uploaded_file is not None:
 else:
     try:
         df = pd.read_csv("netflix_titles_cleaned.csv")
-        st.info("Default Netflix dataset loaded.")
     except FileNotFoundError:
-        st.warning("Upload a CSV dataset to get started.")
+        st.warning("Please upload a CSV dataset.")
         st.stop()
 
-st.subheader("📊 Original Dataset")
+st.subheader("Original Dataset")
 
-col1, col2, col3 = st.columns(3)
-
-col1.metric("Total Records", df.shape[0])
-col2.metric("Total Columns", df.shape[1])
-col3.metric("Duplicate Rows", int(df.duplicated().sum()))
+st.write("Dataset Shape:", df.shape)
 
 st.dataframe(df.head(10), use_container_width=True)
 
-st.subheader("🔍 Missing Values")
+st.subheader("Missing Values")
 
-missing_values = df.isnull().sum()
-
-missing_df = pd.DataFrame({
-    "Column": missing_values.index,
-    "Missing Values": missing_values.values
+missing = pd.DataFrame({
+    "Column": df.columns,
+    "Missing Values": df.isnull().sum().values
 })
 
-st.dataframe(missing_df, use_container_width=True)
+st.dataframe(missing, use_container_width=True)
 
-st.subheader("🧹 Data Cleaning")
+st.subheader("Data Cleaning")
 
 clean_df = df.copy()
 
-# Remove duplicate rows
 clean_df = clean_df.drop_duplicates()
 
-# Handle missing values
-for column in clean_df.columns:
-
-    if clean_df[column].dtype == "object":
-        clean_df[column] = clean_df[column].fillna("Unknown")
-
+for col in clean_df.columns:
+    if clean_df[col].dtype == "object":
+        clean_df[col] = clean_df[col].fillna("Unknown")
     else:
-        clean_df[column] = clean_df[column].fillna(
-            clean_df[column].median()
-        )
+        clean_df[col] = clean_df[col].fillna(0)
 
-# Convert date_added into datetime
 if "date_added" in clean_df.columns:
     clean_df["date_added"] = pd.to_datetime(
         clean_df["date_added"],
         errors="coerce"
     )
 
-# Feature Engineering
 if "title" in clean_df.columns:
-    clean_df["title_length"] = clean_df["title"].astype(str).str.len()
+    clean_df["title_length"] = (
+        clean_df["title"].astype(str).str.len()
+    )
 
 if "description" in clean_df.columns:
     clean_df["description_length"] = (
@@ -82,53 +69,35 @@ if "description" in clean_df.columns:
 
 if "duration" in clean_df.columns:
     clean_df["duration_value"] = (
-        clean_df["duration"]
-        .astype(str)
-        .str.extract(r"(\d+)")[0]
+        clean_df["duration"].astype(str).str.extract(r"(\d+)")[0]
     )
 
     clean_df["duration_value"] = pd.to_numeric(
         clean_df["duration_value"],
         errors="coerce"
-    )
+    ).fillna(0)
 
-st.success("Dataset preprocessing completed successfully!")
+st.success("Preprocessing completed successfully!")
 
-st.subheader("✨ Cleaned Dataset")
+st.subheader("Cleaned Dataset")
 
 col1, col2, col3 = st.columns(3)
 
-col1.metric("Cleaned Records", clean_df.shape[0])
-col2.metric("Cleaned Columns", clean_df.shape[1])
-col3.metric("Remaining Missing Values", int(clean_df.isnull().sum().sum()))
+col1.metric("Total Rows", clean_df.shape[0])
+col2.metric("Total Columns", clean_df.shape[1])
+col3.metric("Duplicates", clean_df.duplicated().sum())
 
 st.dataframe(clean_df.head(10), use_container_width=True)
 
-st.subheader("📈 Dataset Summary")
+st.subheader("Download Cleaned Dataset")
 
-st.write(clean_df.describe(include="all"))
-
-st.subheader("📥 Download Cleaned Dataset")
-
-csv_data = clean_df.to_csv(index=False).encode("utf-8")
+csv = clean_df.to_csv(index=False).encode("utf-8")
 
 st.download_button(
-    label="Download Cleaned CSV",
-    data=csv_data,
-    file_name="netflix_cleaned_dataset.csv",
-    mime="text/csv"
+    "Download CSV",
+    csv,
+    "netflix_cleaned_dataset.csv",
+    "text/csv"
 )
 
-st.subheader("📋 Preprocessing Steps")
-
-st.write("""
-- Duplicate records removed
-- Missing values handled
-- Date data type converted
-- Title length feature created
-- Description length feature created
-- Duration value extracted
-- Cleaned dataset generated
-""")
-
-st.caption("Developed using Python, Pandas and Streamlit")0
+st.caption("Developed using Python, Pandas and Streamlit")
